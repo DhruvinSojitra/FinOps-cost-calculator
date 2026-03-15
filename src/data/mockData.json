@@ -1,0 +1,56 @@
+{
+  "regions": [
+    { "name": "Central India", "code": "centralindia" }, 
+    { "name": "West India", "code": "westindia" },
+    { "name": "East Asia", "code": "eastasia" },
+    { "name": "West US", "code": "westus" }
+  ],
+  "operatingSystems": [
+    { "name": "Linux", "code": "linux" },
+    { "name": "Windows", "code": "windows" },
+    { "name": "Red Hat", "code": "rhel" }
+  ],
+  "types": [
+    { "name": "Ubuntu", "code": "ubuntu" },
+    { "name": "CentOS", "code": "centos" },
+    { "name": "Debian", "code": "debian" }
+  ],
+  "instances": [
+    { "name": "D2s v3", "series": "Dsv3-series", "vcpus": 2, "ram": 8, "storage": 16, "pricePerHour": 0.105 },
+    { "name": "D4s v3", "series": "Dsv3-series", "vcpus": 4, "ram": 16, "storage": 32, "pricePerHour": 0.210 },
+    { "name": "D8s v3", "series": "Dsv3-series", "vcpus": 8, "ram": 32, "storage": 64, "pricePerHour": 0.420 },
+    { "name": "D16s v3", "series": "Dsv3-series", "vcpus": 16, "ram": 64, "storage": 128, "pricePerHour": 0.840 },
+    { "name": "D32s v3", "series": "Dsv3-series", "vcpus": 32, "ram": 128, "storage": 256, "pricePerHour": 1.680 },
+    { "name": "D48s v3", "series": "Dsv3-series", "vcpus": 48, "ram": 192, "storage": 384, "pricePerHour": 2.520 },
+    { "name": "D64s v3", "series": "Dsv3-series", "vcpus": 64, "ram": 256, "storage": 512, "pricePerHour": 3.360 },
+    { "name": "D48as v4", "series": "Dasv4-series", "vcpus": 48, "ram": 192, "storage": 384, "pricePerHour": 1.050 }
+  ],
+  "diskTiers": [
+    { "name": "Standard HDD" },
+    { "name": "Standard SSD" },
+    { "name": "Premium SSD" }
+  ],
+  "diskSkus": [
+    { "name": "S4-32 GiB", "tier": "Standard HDD", "monthlyPriceUSD": 1.69, "sizeGB": 32 },
+    { "name": "S6-64 GiB", "tier": "Standard HDD", "monthlyPriceUSD": 3.10, "sizeGB": 64 },
+    { "name": "P10-128 GiB", "tier": "Premium SSD", "monthlyPriceUSD": 10.00, "sizeGB": 128 },
+    { "name": "E4-32 GiB", "tier": "Standard SSD", "monthlyPriceUSD": 4.50, "sizeGB": 32 }
+  ],
+  "snapshotPriceUSD": 0.05, 
+  "encryptionPriceUSD": 0.02, 
+  "transactionCostPer10k": 0.0005, 
+  "dataTransferCosts": {
+      "Inter Region": { 
+        "Central India-East Asia": 0.02, 
+        "Central India-West US": 0.05,
+        "West US-East Asia": 0.03 
+      }, 
+      "Outbound": { 
+        "tier1_gb": 5, 
+        "tier1_price": 0.00, 
+        "tier2_gb": 100, 
+        "tier2_price": 0.08,
+        "default_price": 0.12 
+      }
+  }
+}

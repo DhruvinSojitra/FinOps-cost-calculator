@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure VM Cost Estimator with Custom Scaling</title>
+    <link rel="stylesheet" href="/src/css/styles.css">
+</head>
+<body class="p-0 bg-[#faf9f8]">
+
+    <!-- Azure Global Header -->
+    <div class="bg-[#111111] text-white flex items-center px-4 h-12 text-sm w-full">
+        <div class="font-semibold tracking-wide flex items-center">
+            <svg class="w-5 h-5 mr-2 text-[#0078d4]" fill="currentColor" viewBox="0 0 24 24"><path d="M11.4 2.163a1.5 1.5 0 0 1 1.2 0l8.5 3.825a1.5 1.5 0 0 1 .886 1.365v9.334a1.5 1.5 0 0 1-.886 1.365l-8.5 3.825a1.5 1.5 0 0 1-1.2 0l-8.5-3.825A1.5 1.5 0 0 1 2 16.687V7.353a1.5 1.5 0 0 1 .886-1.365l8.5-3.825ZM12 4.25l-7 3.15 7 3.15 7-3.15-7-3.15Z"/></svg>
+            Microsoft Azure
+        </div>
+        <div class="mx-4 h-6 border-l border-gray-700"></div>
+        <div class="text-gray-300">Pricing Calculator</div>
+    </div>
+
+    <!-- Main Container -->
+    <div id="app" class="max-w-7xl mx-auto h-full min-h-screen mt-4 px-4">
+        
+        <!-- Top Sticky Header -->
+        <header class="azure-header-bg sticky top-0 z-10 shadow-sm">
+            <div class="flex justify-between items-center py-2 px-4 border-b border-azure-border">
+                <!-- Left Section: Title and Configuration Summary -->
+                <div class="flex items-center space-x-4 text-sm">
+                    <span class="font-semibold text-azure-gray-text">Virtual Machines</span>
+                    <span class="text-xs text-gray-500 hidden sm:block">|</span>
+                    <span class="text-xs text-gray-500 flex items-center">
+                        <svg class="w-4 h-4 mr-1 text-azure-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span id="config-summary">1 D4s v3 (4 vCPUs, 16 GB RAM) x 1 Months (Pay as you go)</span>
+                    </span>
+                    <svg id="delete-config" class="w-4 h-4 text-gray-500 hover:text-red-500 cursor-pointer" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </div>
+                
+                <!-- Right Section: Price -->
+                <div class="flex items-center space-x-4">
+                    <div class="hidden sm:block">
+                        <div class="text-xs text-gray-500">Upfront: <span class="font-semibold text-azure-gray-text">₹0.00</span></div>
+                    </div>
+                    
+                    <div class="flex flex-col items-end">
+                        <div class="text-xs text-gray-500">Monthly Cost (INR): 
+                            <span class="font-semibold text-xl text-azure-dark" id="monthly-price-inr">₹0.00</span>
+                        </div>
+                        <div class="text-xs text-gray-400 mt-0.5">USD: 
+                            <span class="font-semibold text-sm" id="monthly-price-usd">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Loading State -->
+        <div id="loading-state" class="flex flex-col items-center justify-center p-12 mt-12">
+            <div class="loader mb-4"></div>
+            <p class="text-azure-gray-text">Loading configuration data from Azure API...</p>
+        </div>
+        
+        <!-- Main Content Area -->
+        <div id="main-content-wrapper" class="hidden">
+            <main class="p-4 space-y-6">
+
+                <!-- Title and Feedback -->
+                <div class="flex justify-between items-center flex-wrap">
+                    <h1 class="text-2xl font-semibold text-azure-dark">Virtual Machines</h1>
+                    <a href="#" class="text-azure-blue text-sm hover:underline flex items-center">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h10M7 16h7M16 12L12 8V4M12 20v-4"></path></svg>
+                        Give feedback
+                    </a>
+                </div>
+
+                <!-- Configuration Card -->
+                <div class="azure-card p-4 space-y-6">
+
+                    <!-- Alert Banner -->
+                    <div id="info-banner" class="bg-azure-light-blue p-4 flex justify-between items-start rounded-sm" role="alert">
+                        <div>
+                            <p class="text-sm text-azure-gray-text">
+                                Get $200 credit plus free monthly amounts of popular services for 12 months—including Virtual Machines. 
+                                <a href="#" class="text-azure-blue hover:underline">See free amounts</a>
+                            </p>
+                        </div>
+                        <button id="close-banner" class="text-azure-gray-text hover:text-azure-dark ml-4" aria-label="Close">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- CUSTOM SCALING SECTION -->
+                    <details id="custom-scaling-section" open class="pt-2 border-b">
+                        <summary class="collapsible-header border-t border-azure-border">
+                            <span class="text-lg font-semibold text-azure-dark flex items-center">
+                                <svg class="w-4 h-4 mr-2 chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                Custom Scaling (Camera Infrastructure)
+                            </span>
+                            <span class="text-sm font-medium text-gray-500" id="scaling-summary">--</span>
+                        </summary>
+                        <div class="pl-6 pt-2 pb-4">
+                            <p class="text-sm text-gray-600 mb-4">Estimate the number of VMs required based on your total camera stream count. When active, this overrides the Quantity and Instance selection in the VM Configuration below.</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 responsive-grid mb-4">
+                                <div>
+                                    <label for="total-cameras" class="block text-xs font-semibold mb-1 text-azure-gray-text">Total Number of Cameras:</label>
+                                    <input type="number" id="total-cameras" class="azure-input-field text-left" value="0" min="0">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold mb-1 text-azure-gray-text">VM Capacity Unit:</label>
+                                    <div class="space-y-2">
+                                        <label class="flex items-center text-sm text-azure-gray-text cursor-pointer">
+                                            <input type="radio" name="vm-unit" value="D8s v3" checked class="mr-2 text-azure-blue focus:ring-azure-blue">
+                                            D8s v3 (500 Cameras Capacity)
+                                        </label>
+                                        <label class="flex items-center text-sm text-azure-gray-text cursor-pointer">
+                                            <input type="radio" name="vm-unit" value="D16s v3" class="mr-2 text-azure-blue focus:ring-azure-blue">
+                                            D16s v3 (1000 Cameras Capacity)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+                    
+                    <!-- Virtual Machines Configuration -->
+                    <h2 class="text-lg font-semibold text-azure-dark border-b pb-2 mb-4">Virtual Machine Configuration</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 responsive-grid">
+                        <div>
+                            <label for="region" class="block text-xs font-semibold mb-1 text-azure-gray-text">Region:</label>
+                            <select id="region" class="azure-input-field azure-dropdown-select"></select>
+                        </div>
+                        <div>
+                            <label for="os" class="block text-xs font-semibold mb-1 text-azure-gray-text">Operating system:</label>
+                            <select id="os" class="azure-input-field azure-dropdown-select"></select>
+                        </div>
+                        <div id="licensing-options" class="hidden">
+                            <label class="block text-xs font-semibold mb-1 text-azure-gray-text">OS (Windows) Licensing:</label>
+                            <div class="space-y-2">
+                                <label class="flex items-center text-sm text-azure-gray-text cursor-pointer">
+                                    <input type="radio" name="licensing" value="License included" checked class="mr-2 text-azure-blue focus:ring-azure-blue">
+                                    License included
+                                </label>
+                                <label class="flex items-center text-sm text-azure-gray-text cursor-pointer">
+                                    <input type="radio" name="licensing" value="Azure Hybrid Benefit" class="mr-2 text-azure-blue focus:ring-azure-blue">
+                                    Azure Hybrid Benefit
+                                    <svg class="w-4 h-4 ml-1 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div id="type-dropdown">
+                            <label for="type" class="block text-xs font-semibold mb-1 text-azure-gray-text">Type:</label>
+                            <select id="type" class="azure-input-field azure-dropdown-select"></select>
+                        </div>
+                        
+                        <div>
+                            <label for="tier" class="block text-xs font-semibold mb-1 text-azure-gray-text">Tier:</label>
+                            <select id="tier" class="azure-input-field azure-dropdown-select">
+                                <option value="Standard">Standard</option>
+                                <option value="Basic">Basic</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="category" class="block text-xs font-semibold mb-1 text-azure-gray-text">Category:</label>
+                            <select id="category" class="azure-input-field azure-dropdown-select">
+                                <option value="All">All</option>
+                                <option value="General">General purpose</option>
+                                <option value="Compute">Compute optimized</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="instance-series" class="block text-xs font-semibold mb-1 text-azure-gray-text">Instance Series:</label>
+                            <select id="instance-series" class="azure-input-field azure-dropdown-select">
+                                <option value="All">All</option>
+                            </select>
+                        </div>
+                        <div class="lg:col-span-2">
+                            <label for="instance-select" class="block text-xs font-semibold mb-1 text-azure-gray-text">
+                                <span id="instance-label">INSTANCE (7 Available)</span>: 
+                                <span class="text-azure-blue ml-1 font-normal hover:underline cursor-pointer">(Need help finding the right VM?)</span>
+                            </label>
+                            <div class="relative">
+                                <select id="instance-select" class="azure-input-field azure-dropdown-select"></select>
+                                <span class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 pointer-events-none">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-end space-x-2 border-b pb-4">
+                        <div class="w-20">
+                            <label for="vm-quantity" class="block text-xs font-semibold mb-1 text-azure-gray-text">Quantity:</label>
+                            <input type="number" id="vm-quantity" class="azure-input-field text-center" value="1" min="1">
+                        </div>
+
+                        <span class="text-lg text-azure-gray-text mb-2 font-light">x</span>
+
+                        <div class="w-20">
+                            <label for="vm-hours" class="block text-xs font-semibold mb-1 text-azure-gray-text">Time Input:</label> 
+                            <input type="number" id="vm-hours" class="azure-input-field text-center" value="1" min="1">
+                        </div>
+
+                        <div class="w-32">
+                            <label for="time-unit" class="block text-xs font-semibold mb-1 text-azure-gray-text">&nbsp;</label>
+                            <select id="time-unit" class="azure-input-field azure-dropdown-select">
+                                <option value="Hours">Hours</option>
+                                <option value="Days">Days</option>
+                                <option value="Months" selected>Months</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- ELASTIC IP SECTION -->
+                    <details id="elastic-ip-section" open class="pt-2">
+                        <summary class="collapsible-header">
+                            <span class="text-lg font-semibold text-azure-dark flex items-center">
+                                <svg class="w-4 h-4 mr-2 chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                Elastic IP (Public IP)
+                            </span>
+                            <span class="font-semibold text-lg text-azure-dark" id="ip-cost">₹0.00</span>
+                        </summary>
+                        <div class="pl-6 pt-2 pb-4 border-b">
+                            <p class="text-sm text-gray-600 mb-2">One Public IP attached per VM is assumed. Price: <span id="ip-price-per-month-text" class="font-semibold text-azure-blue">₹302.95</span> per IP per month.</p>
+                            <div class="text-sm text-gray-700">
+                                Total Elastic IPs (Equal to VM Quantity): <span id="total-ips-display" class="font-semibold">0</span>
+                            </div>
+                        </div>
+                    </details>
+                    
+                    <!-- MANAGED DISKS SECTION -->
+                    <details id="managed-disks-section" open class="pt-2">
+                        <summary class="collapsible-header">
+                            <span class="text-lg font-semibold text-azure-dark flex items-center">
+                                <svg class="w-4 h-4 mr-2 chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                Managed Disks
+                            </span>
+                            <span class="font-semibold text-lg text-azure-dark" id="disk-cost">₹0.00</span>
+                        </summary>
+                        <div class="pl-6 pt-2 pb-4 border-b">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 responsive-grid mb-4">
+                                <div>
+                                    <label for="disk-tier" class="block text-xs font-semibold mb-1 text-azure-gray-text">Tier:</label>
+                                    <select id="disk-tier" class="azure-input-field azure-dropdown-select"></select>
+                                </div>
+                                <div>
+                                    <label for="disk-sku" class="block text-xs font-semibold mb-1 text-azure-gray-text">DISK SIZE:</label>
+                                    <select id="disk-sku" class="azure-input-field azure-dropdown-select"></select>
+                                </div>
+                            </div>
+                            <div class="flex items-end space-x-2 mb-4">
+                                <div class="w-20">
+                                    <input type="number" id="disk-quantity" class="azure-input-field text-center" value="1" min="0">
+                                </div>
+                                <span class="text-lg text-azure-gray-text mb-2 font-light">Disks</span>
+                                <span class="text-sm text-gray-500 mb-2 font-light">x</span>
+                                <span class="text-sm text-gray-700 mb-2 font-semibold" id="disk-price-per-month">₹140.27 per month</span>
+                            </div>
+                            
+                            <div class="space-y-2">
+                                <label class="flex items-center text-sm text-azure-gray-text cursor-pointer">
+                                    <input type="checkbox" id="add-snapshot" class="mr-2 text-azure-blue focus:ring-azure-blue">
+                                    Add Snapshot
+                                </label>
+                                <label class="flex items-center text-sm text-azure-gray-text cursor-pointer">
+                                    <input type="checkbox" id="enable-encryption" class="mr-2 text-azure-blue focus:ring-azure-blue">
+                                    Enable Confidential OS Encryption
+                                    <svg class="w-4 h-4 ml-1 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </label>
+                            </div>
+                        </div>
+                    </details>
+                    
+                    <!-- STORAGE TRANSACTIONS SECTION -->
+                    <details id="storage-transactions-section" open class="pt-2">
+                        <summary class="collapsible-header">
+                            <span class="text-lg font-semibold text-azure-dark flex items-center">
+                                <svg class="w-4 h-4 mr-2 chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                Storage transactions
+                            </span>
+                            <span class="font-semibold text-lg text-azure-dark" id="transaction-cost">₹0.00</span>
+                        </summary>
+                        <div class="pl-6 pt-2 pb-4 border-b">
+                            <div class="flex items-end space-x-2">
+                                <div class="w-20">
+                                    <input type="number" id="transaction-units" class="azure-input-field text-center" value="0" min="0">
+                                </div>
+                                <span class="text-lg text-azure-gray-text mb-2 font-light">Transaction units (10,000)</span>
+                                <span class="text-sm text-gray-500 mb-2 font-light">x</span>
+                                <span class="text-sm text-gray-700 mb-2 font-semibold" id="transaction-price-per-unit">₹0.04 per unit</span>
+                            </div>
+                        </div>
+                    </details>
+
+                    <!-- BANDWIDTH SECTION -->
+                    <details id="bandwidth-section" open class="pt-2">
+                        <summary class="collapsible-header">
+                            <span class="text-lg font-semibold text-azure-dark flex items-center">
+                                <svg class="w-4 h-4 mr-2 chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                Bandwidth
+                            </span>
+                            <span class="font-semibold text-lg text-azure-dark" id="bandwidth-cost">₹0.00</span>
+                        </summary>
+                        <div class="pl-6 pt-2 pb-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 responsive-grid mb-6">
+                                <div>
+                                    <label for="data-transfer-type" class="block text-xs font-semibold mb-1 text-azure-gray-text">Data Transfer Type:</label>
+                                    <select id="data-transfer-type" class="azure-input-field azure-dropdown-select">
+                                        <option value="Inter Region">Inter Region</option>
+                                        <option value="Outbound">Outbound</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="source-region" class="block text-xs font-semibold mb-1 text-azure-gray-text">Source Region:</label>
+                                    <select id="source-region" class="azure-input-field azure-dropdown-select"></select>
+                                </div>
+                                <div>
+                                    <label for="destination-region" class="block text-xs font-semibold mb-1 text-azure-gray-text">Destination Region:</label>
+                                    <select id="destination-region" class="azure-input-field azure-dropdown-select"></select>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-2">
+                                <label class="block text-xs font-semibold text-azure-gray-text">Outbound Data Transfer</label>
+                                <div class="flex items-end space-x-2">
+                                    <div class="w-20">
+                                        <input type="number" id="outbound-data-gb" class="azure-input-field text-center" value="5" min="0">
+                                    </div>
+                                    <span class="text-lg text-azure-gray-text mb-2 font-light">GB</span>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+                    
+                    <!-- FINAL COST SUMMARY -->
+                    <div class="flex flex-col items-end pt-4 space-y-2">
+                        <div class="flex justify-between w-full max-w-xs text-sm text-azure-gray-text">
+                            <span>Upfront cost</span>
+                            <span class="font-semibold">₹0.00</span>
+                        </div>
+                        
+                        <div class="flex justify-between w-full max-w-xs text-xl font-semibold text-azure-dark">
+                            <span>Monthly cost (INR)</span>
+                            <span id="final-monthly-cost-inr">₹0.00</span>
+                        </div>
+                        <div class="flex justify-between w-full max-w-xs text-base font-semibold text-gray-500">
+                            <span>Monthly cost (USD)</span>
+                            <span id="final-monthly-cost-usd">$0.00</span>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script type="module" src="/src/js/app.js"></script>
+</body>
+</html>
